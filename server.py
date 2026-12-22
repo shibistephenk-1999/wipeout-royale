@@ -79,6 +79,9 @@ MIME_OVERRIDES = {
     ".jpeg": "image/jpeg",
     ".ico": "image/x-icon",
     ".woff2": "font/woff2",
+    ".fbx": "application/octet-stream",
+    ".glb": "model/gltf-binary",
+    ".hdr": "application/octet-stream",
 }
 
 

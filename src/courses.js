@@ -1,6 +1,7 @@
-// Wipeout Royale 3D — Realistic Industrial Stunt Arena Courses (Ninja Warrior / Prime-Time Wipeout Quality)
-// Procedural PBR Deck Mat, Hazard Chevron, Brushed Steel, Wood/Drywall & Vinyl Seam Textures — ZERO Toy Colors!
+// Wipeout Royale 3D — Photorealistic PBR Obstacle Courses
+// Uses Real Poly Haven CC0 1K Diffuse + Normal + Roughness PBR maps & PMREM HDRI Reflections!
 import * as THREE from "./vendor/three.module.js";
+import { makePBRMaterial } from "./assets.js";
 
 function mulberry32(seed) {
   let a = (seed >>> 0) || 123456;
@@ -45,7 +46,7 @@ export const ROUND_META = {
     id: "doordash",
     title: "FORTRESS DOOR DASH",
     badge: "RACE",
-    subtitle: "Smash through breakaway drywall panels — avoid reinforced timber barricades.",
+    subtitle: "Smash through breakaway panels — avoid reinforced timber barricades.",
     tip: "Use [SHIFT/E] Dive-Dash to power through or draft behind a rival.",
     isSurvival: false,
     mood: "day",
@@ -54,7 +55,7 @@ export const ROUND_META = {
     id: "rollinglogs",
     title: "SPINNING LOGS & AVALANCHE",
     badge: "RACE",
-    subtitle: "Hold balance across counter-rotating steel-core rollers, then ascend through falling boulders.",
+    subtitle: "Hold balance across counter-rotating rollers, then ascend through falling boulders.",
     tip: "Counter-steer against roller torque, then weave up the asphalt incline.",
     isSurvival: false,
     mood: "day",
@@ -88,50 +89,7 @@ export const ROUND_META = {
   },
 };
 
-// =========================================================================
-// PROCEDURAL REALISTIC PBR TEXTURE LIBRARY (Cached for instant round loads)
-// =========================================================================
 const TEX = {};
-
-function getDeckTexture(baseHex = "#242c38", stripeHex = "#e11d48") {
-  const key = `deck_${baseHex}_${stripeHex}`;
-  if (TEX[key]) return TEX[key];
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Realistic anti-slip rubber diamond-plate micro-tread
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
-  for (let y = 0; y < 256; y += 16) {
-    for (let x = 0; x < 256; x += 16) {
-      ctx.fillRect(x + 2, y + 6, 8, 2);
-      ctx.fillRect(x + 10, y + 12, 2, 8);
-    }
-  }
-  // Subtle mat panel seams
-  ctx.strokeStyle = "rgba(0,0,0,0.38)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, 252, 252);
-  ctx.beginPath();
-  ctx.moveTo(0, 128);
-  ctx.lineTo(256, 128);
-  ctx.stroke();
-
-  // Crisp athletic side safety edge lines
-  ctx.fillStyle = stripeHex;
-  ctx.fillRect(0, 0, 14, 256);
-  ctx.fillRect(242, 0, 14, 256);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  TEX[key] = tex;
-  return tex;
-}
 
 function getHazardStripeTexture() {
   if (TEX.hazard) return TEX.hazard;
@@ -139,9 +97,9 @@ function getHazardStripeTexture() {
   c.width = 256;
   c.height = 64;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#d97706";
+  ctx.fillStyle = "#e08e0b";
   ctx.fillRect(0, 0, 256, 64);
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = "#161b24";
   for (let x = -64; x < 320; x += 32) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -160,74 +118,15 @@ function getHazardStripeTexture() {
   return tex;
 }
 
-function getConcreteWallTexture(tint = "#3b434f") {
-  const key = `wall_${tint}`;
-  if (TEX[key]) return TEX[key];
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = tint;
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 600; i++) {
-    const x = (i * 59) % 256;
-    const y = (i * 113) % 256;
-    ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.08)";
-    ctx.fillRect(x, y, 4, 4);
-  }
-  // Brushed architectural steel rivets & seams
-  ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, 252, 252);
-  ctx.fillStyle = "rgba(245, 158, 11, 0.85)";
-  ctx.fillRect(0, 226, 256, 12);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  TEX[key] = tex;
-  return tex;
-}
-
-function getDoorTexture(seedVal) {
-  const key = `door_${seedVal}`;
-  if (TEX[key]) return TEX[key];
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  // Realistic reinforced wood/stunt-panel door (visually identical so players must read or test!)
-  ctx.fillStyle = "#5c4028";
-  ctx.fillRect(0, 0, 128, 256);
-  for (let x = 0; x < 128; x += 4) {
-    ctx.fillStyle = x % 8 === 0 ? "rgba(0,0,0,0.12)" : "rgba(255,230,200,0.05)";
-    ctx.fillRect(x, 0, 2, 256);
-  }
-  ctx.strokeStyle = "#2b1d12";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 120, 248);
-  // Cross brace bars
-  ctx.fillStyle = "#2d3540";
-  ctx.fillRect(8, 36, 112, 12);
-  ctx.fillRect(8, 206, 112, 12);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  TEX[key] = tex;
-  return tex;
-}
-
 function getVinylBallTexture() {
   if (TEX.redball) return TEX.redball;
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#c8102e";
+  ctx.fillStyle = "#cc112c";
   ctx.fillRect(0, 0, 256, 256);
-  // Realistic marine-vinyl welded panel seams
-  ctx.strokeStyle = "rgba(80, 0, 12, 0.55)";
+  ctx.strokeStyle = "rgba(70, 0, 12, 0.5)";
   ctx.lineWidth = 3;
   for (let x = 0; x < 256; x += 64) {
     ctx.beginPath();
@@ -250,7 +149,7 @@ function makeArchSign(title, accentHex = "#dc2626") {
   c.width = 512;
   c.height = 112;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#0d1320";
+  ctx.fillStyle = "#0e1522";
   ctx.fillRect(0, 0, 512, 112);
   ctx.fillStyle = accentHex;
   ctx.fillRect(0, 0, 512, 10);
@@ -286,11 +185,6 @@ function makeCheckerTexture() {
   return tex;
 }
 
-// Shared realistic structural materials (satin galvanized steel — never pitches black without envMap)
-const STEEL_MAT = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.52, metalness: 0.32 });
-const CHROME_MAT = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.55 });
-const RUBBER_BLACK = new THREE.MeshStandardMaterial({ color: 0x1f2733, roughness: 0.85, metalness: 0.06 });
-
 class CourseBuilder {
   constructor(roundId, seed) {
     this.meta = ROUND_META[roundId] || ROUND_META.qualifier;
@@ -298,6 +192,26 @@ class CourseBuilder {
     this.seed = seed || 12345;
     this.rng = mulberry32(this.seed);
     this.group = new THREE.Group();
+
+    // Real Poly Haven PBR Shared Structural Materials (catching HDRI reflections!)
+    this.steelMat = makePBRMaterial("metal", {
+      repeatX: 2,
+      repeatY: 2,
+      color: 0xaab4c2,
+      roughness: 0.36,
+      metalness: 0.78,
+      normalScale: 0.9,
+    });
+    this.chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.14,
+      metalness: 0.95,
+    });
+    this.rubberBlack = new THREE.MeshStandardMaterial({
+      color: 0x1e2530,
+      roughness: 0.78,
+      metalness: 0.12,
+    });
 
     this.spawns = [];
     this.checkpoints = [];
@@ -319,10 +233,9 @@ class CourseBuilder {
     this.sweeperReverseAlert = false;
   }
 
-  // Adds heavy industrial steel support pilings anchored into the lake bed
   _addSupportPilings(x, topY, z, w, d) {
-    const h = Math.max(2.0, topY + 1.5);
-    const pGeo = new THREE.CylinderGeometry(0.32, 0.38, h, 8);
+    const h = Math.max(2.2, topY + 1.8);
+    const pGeo = new THREE.CylinderGeometry(0.32, 0.4, h, 12);
     const offsets = [
       [-w * 0.42, -d * 0.42],
       [w * 0.42, -d * 0.42],
@@ -330,8 +243,8 @@ class CourseBuilder {
       [w * 0.42, d * 0.42],
     ];
     for (const [ox, oz] of offsets) {
-      const p = new THREE.Mesh(pGeo, STEEL_MAT);
-      p.position.set(x + ox, topY - h * 0.5 - 0.5, z + oz);
+      const p = new THREE.Mesh(pGeo, this.steelMat);
+      p.position.set(x + ox, topY - h * 0.5 - 0.4, z + oz);
       this.group.add(p);
     }
   }
@@ -344,34 +257,39 @@ class CourseBuilder {
       w = 10,
       h = 2.0,
       d = 10,
-      deckColor = "#242c38",
-      edgeColor = "#e11d48",
+      pbr = "concrete", // concrete | metal | asphalt
+      tint = 0xffffff,
+      edgeColor = 0xe11d48,
       slopeZ = 0,
       slippery = false,
       isCheckpoint = false,
       withPilings = true,
     } = opts;
 
-    const deckTex = getDeckTexture(deckColor, edgeColor).clone();
-    deckTex.needsUpdate = true;
-    deckTex.repeat.set(Math.max(1, Math.round(w / 6)), Math.max(1, Math.round(d / 6)));
+    const repX = Math.max(1, Math.round(w / 4));
+    const repY = Math.max(1, Math.round(d / 4));
 
-    const topMat = new THREE.MeshStandardMaterial({
-      map: deckTex,
-      roughness: slippery ? 0.24 : 0.72,
-      metalness: slippery ? 0.16 : 0.08,
+    const topMat = makePBRMaterial(pbr, {
+      repeatX: repX,
+      repeatY: repY,
+      color: tint,
+      roughness: slippery ? 0.25 : 0.78,
+      metalness: pbr === "metal" ? 0.48 : 0.06,
+      normalScale: 1.0,
     });
-    const sideMat = new THREE.MeshStandardMaterial({
-      map: getConcreteWallTexture("#2b3340"),
-      roughness: 0.78,
-      metalness: 0.25,
+    const sideMat = makePBRMaterial("concrete", {
+      repeatX: repX,
+      repeatY: 1,
+      color: 0xc2cbd4,
+      roughness: 0.85,
+      metalness: 0.06,
     });
 
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
       sideMat,
       sideMat,
       topMat,
-      STEEL_MAT,
+      this.steelMat,
       sideMat,
       sideMat,
     ]);
@@ -384,38 +302,26 @@ class CourseBuilder {
     }
     this.group.add(mesh);
 
-    // Steel bumper trim framing non-sloped platforms
     if (slopeZ === 0) {
-      const bumper = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.28, 0.22, d + 0.28),
-        STEEL_MAT
-      );
-      bumper.position.set(x, y + h * 0.5 - 0.14, z);
-      this.group.add(bumper);
+      // Painted steel safety edge trim strips along left & right edges
+      const edgeMat = new THREE.MeshStandardMaterial({ color: edgeColor, roughness: 0.45, metalness: 0.25 });
+      for (const sx of [-w * 0.5 + 0.12, w * 0.5 - 0.12]) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, d), edgeMat);
+        strip.position.set(x + sx, y + h * 0.5 + 0.02, z);
+        this.group.add(strip);
+      }
       if (withPilings) this._addSupportPilings(x, y + h * 0.5, z, w, d);
     }
 
-    const boxObj = {
-      x,
-      y,
-      z,
-      w,
-      h,
-      d,
-      topY: y + h * 0.5,
-      slopeZ,
-      slippery,
-      mesh,
-    };
+    const boxObj = { x, y, z, w, h, d, topY: y + h * 0.5, slopeZ, slippery, mesh };
     this.boxes.push(boxObj);
 
     if (isCheckpoint) {
-      // Sleek broadcast checkpoint beacon stanchions (emerald LED strip)
       const ledMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
       for (const sx of [-w * 0.46, w * 0.46]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.4, 0.28), STEEL_MAT);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.4, 10), this.steelMat);
         post.position.set(x + sx, y + h * 0.5 + 1.7, z);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.32), ledMat);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.24), ledMat);
         strip.position.set(x + sx, y + h * 0.5 + 2.0, z);
         this.group.add(post, strip);
       }
@@ -430,35 +336,33 @@ class CourseBuilder {
     discGroup.position.set(x, topY - h * 0.5, z);
 
     const mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius + 0.25, h, 32),
-      new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.45, metalness: 0.4 })
+      new THREE.CylinderGeometry(radius, radius + 0.25, h, 36),
+      makePBRMaterial("metal", { repeatX: 3, repeatY: 3, color: 0xb8c4d0, roughness: 0.36, metalness: 0.65 })
     );
     mesh.receiveShadow = true;
     discGroup.add(mesh);
 
-    // Hazard-chevron outer rim + brushed radial grip ribs
     const rim = new THREE.Mesh(
-      new THREE.RingGeometry(radius - 0.55, radius, 32),
-      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.55 })
+      new THREE.RingGeometry(radius - 0.55, radius, 36),
+      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.5 })
     );
     rim.rotation.x = -Math.PI / 2;
     rim.position.y = h * 0.5 + 0.02;
     discGroup.add(rim);
 
-    const ribMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 });
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.48, metalness: 0.2 });
     for (let i = 0; i < 4; i++) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.75, 0.06, 0.45), ribMat);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.75, 0.06, 0.4), ribMat);
       rib.position.y = h * 0.5 + 0.03;
       rib.rotation.y = (i * Math.PI) / 4;
       discGroup.add(rib);
     }
 
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.65, 16), STEEL_MAT);
-    hub.position.y = h * 0.5 + 0.32;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 0.6, 18), this.chromeMat);
+    hub.position.y = h * 0.5 + 0.3;
     discGroup.add(hub);
 
-    // Steel submerged drive shaft
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, topY + 2, 12), STEEL_MAT);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, topY + 2, 14), this.steelMat);
     shaft.position.set(x, topY * 0.5 - 1.2, z);
     this.group.add(shaft, discGroup);
 
@@ -467,46 +371,51 @@ class CourseBuilder {
     return cyl;
   }
 
-  // Real Steel Box-Truss Broadcast Gantry Arch!
+  // Open-Lattice Galvanized Steel Broadcast Gantry Arch!
   addArch(x, baseY, z, width, text, accentHex = "#dc2626") {
     const h = 10.2;
-    const colGeo = new THREE.BoxGeometry(0.65, h, 0.65);
-    const leftP = new THREE.Mesh(colGeo, STEEL_MAT);
-    leftP.position.set(x - width * 0.5, baseY + h * 0.5, z);
-    const rightP = new THREE.Mesh(colGeo, STEEL_MAT);
-    rightP.position.set(x + width * 0.5, baseY + h * 0.5, z);
+    for (const sx of [-width * 0.5, width * 0.5]) {
+      // Twin-post steel truss column
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, h, 8), this.steelMat);
+      p1.position.set(x + sx, baseY + h * 0.5, z - 0.35);
+      const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, h, 8), this.steelMat);
+      p2.position.set(x + sx, baseY + h * 0.5, z + 0.35);
+      this.group.add(p1, p2);
+      for (let by = 1.5; by < h; by += 2.2) {
+        const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), this.steelMat);
+        brace.rotation.x = Math.PI / 2;
+        brace.position.set(x + sx, baseY + by, z);
+        this.group.add(brace);
+      }
+    }
 
-    // Cross-beam truss + crisp broadcast LED scoreboard sign
-    const truss = new THREE.Mesh(new THREE.BoxGeometry(width + 1.4, 0.55, 0.65), STEEL_MAT);
-    truss.position.set(x, baseY + h + 0.2, z);
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(width + 1.8, 2.0, 0.85),
       new THREE.MeshBasicMaterial({ map: makeArchSign(text, accentHex) })
     );
     sign.position.set(x, baseY + h + 0.1, z);
-    this.group.add(leftP, rightP, truss, sign);
+    this.group.add(sign);
   }
 
   addFinishPlatform(x, topY, z, w = 14, d = 12) {
-    this.addBox({ x, y: topY - 1.0, z, w, h: 2.0, d, deckColor: "#141b26", edgeColor: "#10b981" });
+    this.addBox({ x, y: topY - 1.0, z, w, h: 2.0, d, pbr: "concrete", tint: 0xdbe2ea, edgeColor: 0x10b981 });
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(w - 0.6, 0.06, 2.2),
-      new THREE.MeshStandardMaterial({ map: makeCheckerTexture(), roughness: 0.6 })
+      new THREE.MeshStandardMaterial({ map: makeCheckerTexture(), roughness: 0.58 })
     );
     strip.position.set(x, topY + 0.03, z + d * 0.3);
     this.group.add(strip);
 
-    // Heavy Brushed-Steel Finish Buzzer Pedestal + Illuminated Crimson Slam Pad
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.35, 0.72, 24), STEEL_MAT);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.35, 0.72, 24), this.steelMat);
     base.position.set(x, topY + 0.36, z - 1.2);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.88, 0.25, 24), CHROME_MAT);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.88, 0.25, 24), this.chromeMat);
     collar.position.set(x, topY + 0.78, z - 1.2);
     const btn = new THREE.Mesh(
       new THREE.CylinderGeometry(1.52, 1.6, 0.42, 24),
       new THREE.MeshStandardMaterial({
         color: 0xdc2626,
-        emissive: 0x7f1d1d,
-        roughness: 0.22,
+        emissive: 0x6b0f0f,
+        roughness: 0.18,
         metalness: 0.15,
       })
     );
@@ -518,33 +427,31 @@ class CourseBuilder {
     this.finishZ = z - 1.2;
   }
 
-  // Iconic Realistic Glossy Marine-Vinyl BIG RED BALL on Steel Hydraulic Stanchion!
   addBigRedBall(x, y, z, r = 2.25) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
 
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(r, 24, 18),
+      new THREE.SphereGeometry(r, 28, 22),
       new THREE.MeshStandardMaterial({
         map: getVinylBallTexture(),
-        roughness: 0.16,
-        metalness: 0.08,
+        roughness: 0.14,
+        metalness: 0.06,
+        envMapIntensity: 1.25,
       })
     );
     ball.castShadow = true;
     ball.receiveShadow = true;
     g.add(ball);
 
-    // Heavy bolted steel mounting collar & submerged pylon
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.4, 14), STEEL_MAT);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.4, 16), this.chromeMat);
     collar.position.y = -r + 0.15;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, y + 2.0, 12), STEEL_MAT);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, y + 2.0, 12), this.steelMat);
     stem.position.y = -(y * 0.5 + 0.9);
     g.add(collar, stem);
 
-    // Subtle matte white grip target ring at zenith
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.48, 0.78, 20),
+      new THREE.RingGeometry(0.48, 0.78, 24),
       new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
@@ -555,57 +462,45 @@ class CourseBuilder {
     this.redBalls.push({ x, y, z, r, mesh: g, squish: 0 });
   }
 
-  // Heavy Industrial Steel Truss + Black/Amber Wrecking Bag Pendulum
   addPendulum(pivotX, pivotY, pivotZ, len, amp, freq, phase, ballR = 1.45) {
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(16, 0.65, 0.65), STEEL_MAT);
+    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 16, 10), this.steelMat);
+    topBar.rotation.z = Math.PI / 2;
     topBar.position.set(pivotX, pivotY, pivotZ);
-    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.65, pivotY + 2, 0.65), STEEL_MAT);
+    const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, pivotY + 2, 10), this.steelMat);
     pL.position.set(pivotX - 7.8, pivotY * 0.5, pivotZ);
-    const pR = new THREE.Mesh(new THREE.BoxGeometry(0.65, pivotY + 2, 0.65), STEEL_MAT);
+    const pR = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, pivotY + 2, 10), this.steelMat);
     pR.position.set(pivotX + 7.8, pivotY * 0.5, pivotZ);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 10), CHROME_MAT);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.85, 12), this.chromeMat);
     hub.rotation.x = Math.PI / 2;
     hub.position.set(pivotX, pivotY, pivotZ);
     this.group.add(topBar, pL, pR, hub);
 
     const arm = new THREE.Group();
     arm.position.set(pivotX, pivotY, pivotZ);
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, len, 8), CHROME_MAT);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, len, 8), this.chromeMat);
     cable.position.y = -len * 0.5;
     const bag = new THREE.Mesh(
-      new THREE.SphereGeometry(ballR, 18, 14),
-      new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.45, metalness: 0.15 })
+      new THREE.SphereGeometry(ballR, 20, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.36, metalness: 0.18 })
     );
     bag.position.y = -len;
     bag.castShadow = true;
     const band = new THREE.Mesh(
-      new THREE.CylinderGeometry(ballR + 0.03, ballR + 0.03, 0.62, 18),
-      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.45 })
+      new THREE.CylinderGeometry(ballR + 0.03, ballR + 0.03, 0.62, 20),
+      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.42 })
     );
     band.position.y = -len;
     arm.add(cable, bag, band);
     this.group.add(arm);
 
     this.pendulums.push({
-      pivotX,
-      pivotY,
-      pivotZ,
-      len,
-      amp,
-      freq,
-      phase,
-      ballR,
-      mesh: arm,
-      curX: pivotX,
-      curY: pivotY - len,
-      curZ: pivotZ,
+      pivotX, pivotY, pivotZ, len, amp, freq, phase, ballR, mesh: arm,
+      curX: pivotX, curY: pivotY - len, curZ: pivotZ,
     });
   }
 
-  // Pneumatic Chrome Hydraulic Boxing Ram + Strobe Warning Beacon
   addPunchGlove(wallX, y, z, side, reach, cycle, offset) {
-    // Dark recessed steel port in the wall
-    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 14), RUBBER_BLACK);
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.3, 14), this.rubberBlack);
     port.rotation.z = Math.PI / 2;
     port.position.set(wallX + side * 0.15, y, z);
     this.group.add(port);
@@ -613,18 +508,18 @@ class CourseBuilder {
     const gloveGroup = new THREE.Group();
     gloveGroup.position.set(wallX, y, z);
 
-    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, reach + 0.9, 12), CHROME_MAT);
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, reach + 0.9, 12), this.chromeMat);
     piston.rotation.z = Math.PI / 2;
     piston.position.x = -side * (reach * 0.5 + 0.2);
 
     const pad = new THREE.Mesh(
-      new THREE.SphereGeometry(0.86, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.1 })
+      new THREE.SphereGeometry(0.86, 18, 14),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.24, metalness: 0.08 })
     );
     pad.scale.set(1.22, 0.94, 1.02);
     pad.castShadow = true;
 
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.45, 12), RUBBER_BLACK);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.45, 12), this.rubberBlack);
     cuff.rotation.z = Math.PI / 2;
     cuff.position.x = -side * 0.85;
     gloveGroup.add(piston, pad, cuff);
@@ -636,18 +531,8 @@ class CourseBuilder {
     this.group.add(warnMesh);
 
     this.punchGloves.push({
-      baseX: wallX,
-      y,
-      z,
-      side,
-      reach,
-      cycle,
-      offset,
-      mesh: gloveGroup,
-      warnMesh,
-      curX: wallX,
-      extended: false,
-      radius: 1.05,
+      baseX: wallX, y, z, side, reach, cycle, offset,
+      mesh: gloveGroup, warnMesh, curX: wallX, extended: false, radius: 1.05,
     });
   }
 
@@ -656,68 +541,46 @@ class CourseBuilder {
     for (let i = 0; i < count; i++) {
       const row = Math.floor(i / 5);
       const col = i % 5;
-      this.spawns.push({
-        x: (col - 2) * 2.1,
-        y: topY + 0.1,
-        z: baseZ + row * 2.1,
-      });
+      this.spawns.push({ x: (col - 2) * 2.1, y: topY + 0.1, z: baseZ + row * 2.1 });
     }
     this.startZ = baseZ;
   }
 
   build() {
     switch (this.id) {
-      case "qualifier":
-        this._buildQualifier();
-        break;
-      case "sweeper":
-        this._buildSweeper();
-        break;
-      case "punchwall":
-        this._buildPunchWall();
-        break;
-      case "doordash":
-        this._buildDoorDash();
-        break;
-      case "rollinglogs":
-        this._buildRollingLogs();
-        break;
-      case "glassbridge":
-        this._buildGlassBridge();
-        break;
-      case "hexdrop":
-        this._buildHexDrop();
-        break;
-      case "wipeoutzone":
-        this._buildWipeoutZone();
-        break;
-      default:
-        this._buildQualifier();
+      case "qualifier": this._buildQualifier(); break;
+      case "sweeper": this._buildSweeper(); break;
+      case "punchwall": this._buildPunchWall(); break;
+      case "doordash": this._buildDoorDash(); break;
+      case "rollinglogs": this._buildRollingLogs(); break;
+      case "glassbridge": this._buildGlassBridge(); break;
+      case "hexdrop": this._buildHexDrop(); break;
+      case "wipeoutzone": this._buildWipeoutZone(); break;
+      default: this._buildQualifier();
     }
     return this;
   }
 
   // 1. QUALIFIER GAUNTLET (THE BIG RED BALLS)
   _buildQualifier() {
-    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, deckColor: "#1e2736", edgeColor: "#e11d48" });
+    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, pbr: "concrete", tint: 0xe2e8f0, edgeColor: 0xdc2626 });
     this.addArch(0, 2.4, 7.5, 14, "BIG RED BALLS", "#dc2626");
     this.addStandardSpawns(11.5, 2.4);
     this.checkpoints.push({ x: 0, y: 2.5, z: 11.5 });
 
-    // Wet Rubber Wrecking-Ball Bridge
-    this.addBox({ x: 0, y: 1.2, z: -9, w: 8.5, h: 2.4, d: 28, deckColor: "#2b3340", edgeColor: "#f59e0b", slippery: true });
+    this.addBox({ x: 0, y: 1.2, z: -9, w: 8.5, h: 2.4, d: 28, pbr: "metal", tint: 0xcbd5e1, edgeColor: 0xf59e0b, slippery: true });
     this.addPendulum(0, 12.2, -2, 8.6, 0.72, 1.9, 0.0, 1.5);
     this.addPendulum(0, 12.2, -10, 8.6, 0.78, 2.1, 2.1, 1.5);
     this.addPendulum(0, 12.2, -18, 8.6, 0.74, 2.0, 4.2, 1.5);
 
-    this.addBox({ x: 0, y: 1.4, z: -29, w: 12, h: 2.8, d: 9, deckColor: "#1b2433", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.4, z: -29, w: 12, h: 2.8, d: 9, pbr: "concrete", tint: 0xdbe2ea, edgeColor: 0x10b981, isCheckpoint: true });
 
     this.addBigRedBall(-0.9, 2.1, -39.0, 2.25);
     this.addBigRedBall(1.1, 2.35, -45.8, 2.25);
     this.addBigRedBall(-1.0, 2.5, -52.6, 2.25);
     this.addBigRedBall(0.8, 2.35, -59.4, 2.25);
 
-    this.addBox({ x: 0, y: 1.4, z: -69.5, w: 13, h: 2.8, d: 10, deckColor: "#1b2433", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.4, z: -69.5, w: 13, h: 2.8, d: 10, pbr: "concrete", tint: 0xdbe2ea, edgeColor: 0x10b981, isCheckpoint: true });
 
     this.addTurntable(-2.6, 2.8, -82.5, 6.4, 1.25);
     this.addTurntable(2.6, 2.8, -94.5, 6.4, -1.35);
@@ -725,7 +588,7 @@ class CourseBuilder {
     this.addFinishPlatform(0, 2.8, -109, 14, 12);
   }
 
-  // 2. SWEEPER ARMS (HYDRAULIC TURRET ARENA)
+  // 2. SWEEPER ARMS
   _buildSweeper() {
     const cx = 0;
     const cz = -18;
@@ -733,60 +596,50 @@ class CourseBuilder {
     const arenaR = 12.8;
 
     const deck = new THREE.Mesh(
-      new THREE.CylinderGeometry(arenaR, arenaR + 0.45, 2.6, 40),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 })
+      new THREE.CylinderGeometry(arenaR, arenaR + 0.45, 2.6, 44),
+      makePBRMaterial("concrete", { repeatX: 5, repeatY: 5, color: 0xd4dde6, roughness: 0.72 })
     );
     deck.position.set(cx, topY - 1.3, cz);
     deck.receiveShadow = true;
     this.group.add(deck);
 
-    // Matte rubber inner ring + hazard-striped danger rim
-    const innerPad = new THREE.Mesh(
-      new THREE.RingGeometry(3.2, 12.0, 40),
-      new THREE.MeshStandardMaterial({ color: 0x2b3648, roughness: 0.78 })
-    );
-    innerPad.rotation.x = -Math.PI / 2;
-    innerPad.position.set(cx, topY + 0.02, cz);
     const hazardRim = new THREE.Mesh(
-      new THREE.RingGeometry(12.0, 12.8, 40),
-      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.55 })
+      new THREE.RingGeometry(12.0, 12.8, 44),
+      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.48 })
     );
     hazardRim.rotation.x = -Math.PI / 2;
     hazardRim.position.set(cx, topY + 0.03, cz);
-    this.group.add(innerPad, hazardRim);
+    this.group.add(hazardRim);
 
     this.cylinders.push({ x: cx, z: cz, topY, radius: arenaR, rotSpeed: 0, mesh: null, angle: 0 });
 
-    // Brushed Steel Hydraulic Center Turret
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.35, 5.2, 20), STEEL_MAT);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.35, 5.2, 20), this.steelMat);
     tower.position.set(cx, topY + 2.6, cz);
-    const ringSteel = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.45, 20), CHROME_MAT);
+    const ringSteel = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.45, 20), this.chromeMat);
     ringSteel.position.set(cx, topY + 1.0, cz);
     const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(1.4, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x450a0a, roughness: 0.25 })
+      new THREE.SphereGeometry(1.35, 18, 14),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x450a0a, roughness: 0.22 })
     );
     beacon.position.set(cx, topY + 5.2, cz);
     this.group.add(tower, ringSteel, beacon);
 
-    // Sweeper Arm 1: Padded Crimson Vinyl Low Boom
     const lowGroup = new THREE.Group();
     lowGroup.position.set(cx, topY + 0.62, cz);
     const lowBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, arenaR * 2 + 1.0, 16),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.15 })
+      new THREE.CylinderGeometry(0.42, 0.42, arenaR * 2 + 1.0, 18),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.26, metalness: 0.14 })
     );
     lowBeam.rotation.z = Math.PI / 2;
     lowBeam.castShadow = true;
     lowGroup.add(lowBeam);
     this.group.add(lowGroup);
 
-    // Sweeper Arm 2: Hazard-Amber High Boom
     const highGroup = new THREE.Group();
     highGroup.position.set(cx, topY + 1.62, cz);
     const highBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.38, 0.38, arenaR * 2 + 1.0, 16),
-      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.38, metalness: 0.2 })
+      new THREE.CylinderGeometry(0.38, 0.38, arenaR * 2 + 1.0, 18),
+      new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.35, metalness: 0.18 })
     );
     highBeam.rotation.z = Math.PI / 2;
     highBeam.castShadow = true;
@@ -813,18 +666,14 @@ class CourseBuilder {
 
   // 3. SUCKER PUNCH WALL
   _buildPunchWall() {
-    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, deckColor: "#1e2736", edgeColor: "#f59e0b" });
+    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, pbr: "concrete", tint: 0xe2e8f0, edgeColor: 0xf59e0b });
     this.addArch(0, 2.4, 7.5, 14, "SUCKER PUNCH WALL", "#d97706");
     this.addStandardSpawns(11.5, 2.4);
     this.checkpoints.push({ x: 0, y: 2.5, z: 11.5 });
 
-    this.addBox({ x: 0.4, y: 1.2, z: -21, w: 4.4, h: 2.4, d: 52, deckColor: "#252f3d", edgeColor: "#f59e0b", slippery: true });
-    const wallMat1 = new THREE.MeshStandardMaterial({
-      map: getConcreteWallTexture("#353e4d"),
-      roughness: 0.72,
-      metalness: 0.22,
-    });
-    const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.2, 52), wallMat1);
+    this.addBox({ x: 0.4, y: 1.2, z: -21, w: 4.4, h: 2.4, d: 52, pbr: "metal", tint: 0xd0d8e2, edgeColor: 0xf59e0b, slippery: true });
+    const wallMat = makePBRMaterial("concrete", { repeatX: 8, repeatY: 2, color: 0xc2cbd4, roughness: 0.85 });
+    const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.2, 52), wallMat);
     wall1.position.set(-3.1, 4.6, -21);
     wall1.castShadow = true;
     wall1.receiveShadow = true;
@@ -834,10 +683,10 @@ class CourseBuilder {
       this.addPunchGlove(-1.7, 3.55, 0 - i * 5.2, +1, 3.9, 2.7 + (i % 3) * 0.45, i * 0.65);
     }
 
-    this.addBox({ x: 0, y: 1.2, z: -53, w: 12, h: 2.4, d: 10, deckColor: "#1b2433", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.2, z: -53, w: 12, h: 2.4, d: 10, pbr: "concrete", tint: 0xdbe2ea, edgeColor: 0x10b981, isCheckpoint: true });
 
-    this.addBox({ x: -0.4, y: 1.2, z: -83, w: 4.2, h: 2.4, d: 46, deckColor: "#252f3d", edgeColor: "#dc2626", slippery: true });
-    const wall2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.2, 46), wallMat1);
+    this.addBox({ x: -0.4, y: 1.2, z: -83, w: 4.2, h: 2.4, d: 46, pbr: "metal", tint: 0xd0d8e2, edgeColor: 0xdc2626, slippery: true });
+    const wall2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8.2, 46), wallMat);
     wall2.position.set(3.0, 4.6, -83);
     wall2.castShadow = true;
     this.group.add(wall2);
@@ -849,25 +698,17 @@ class CourseBuilder {
     this.addFinishPlatform(0, 2.4, -114, 14, 12);
   }
 
-  // 4. FORTRESS DOOR DASH
+  // 4. FORTRESS DOOR DASH (REAL PHOTOGRAPHED WOOD PLANK DOORS + CONCRETE WALLS)
   _buildDoorDash() {
-    this.addBox({ x: 0, y: 1.2, z: 12, w: 16, h: 2.4, d: 12, deckColor: "#1e2736", edgeColor: "#e11d48" });
+    this.addBox({ x: 0, y: 1.2, z: 12, w: 16, h: 2.4, d: 12, pbr: "concrete", tint: 0xe2e8f0, edgeColor: 0xe11d48 });
     this.addArch(0, 2.4, 7.5, 16, "FORTRESS DOOR DASH", "#e11d48");
     this.addStandardSpawns(11.5, 2.4);
     this.checkpoints.push({ x: 0, y: 2.5, z: 11.5 });
 
-    this.addBox({ x: 0, y: 1.2, z: -48, w: 18, h: 2.4, d: 108, deckColor: "#252e3a", edgeColor: "#f59e0b" });
+    this.addBox({ x: 0, y: 1.2, z: -48, w: 18, h: 2.4, d: 108, pbr: "concrete", tint: 0xd8dfe6, edgeColor: 0xf59e0b });
 
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: getConcreteWallTexture("#2e3745"),
-      roughness: 0.78,
-      metalness: 0.25,
-    });
-    const doorMat = new THREE.MeshStandardMaterial({
-      map: getDoorTexture(1),
-      roughness: 0.76,
-      metalness: 0.08,
-    });
+    const wallMat = makePBRMaterial("concrete", { repeatX: 4, repeatY: 1, color: 0xb5bec8, roughness: 0.88 });
+    const doorMat = makePBRMaterial("wood", { repeatX: 1, repeatY: 2, color: 0xe6d4be, roughness: 0.78 });
 
     let doorCounter = 0;
     for (let row = 0; row < 6; row++) {
@@ -878,7 +719,7 @@ class CourseBuilder {
       this.group.add(topBeam);
 
       for (const px of [-8.6, -4.3, 0, 4.3, 8.6]) {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 6.2, 1.25), STEEL_MAT);
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 6.2, 1.25), this.steelMat);
         pil.position.set(px, 5.2, wz);
         pil.castShadow = true;
         this.group.add(pil);
@@ -902,7 +743,7 @@ class CourseBuilder {
         dMesh.position.set(dx, 4.15, wz);
         const panel = new THREE.Mesh(new THREE.BoxGeometry(3.35, 3.5, 0.36), doorMat);
         panel.castShadow = true;
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.5), CHROME_MAT);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.5), this.chromeMat);
         handle.position.set(1.15, -0.1, 0);
         dMesh.add(panel, handle);
         this.group.add(dMesh);
@@ -919,32 +760,31 @@ class CourseBuilder {
     this.addFinishPlatform(0, 2.4, -112, 16, 12);
   }
 
-  // 5. SPINNING LOGS & AVALANCHE
+  // 5. SPINNING LOGS & AVALANCHE (REAL ASPHALT INCLINE + REAL PHOTOGRAPHED ROCK BOULDERS)
   _buildRollingLogs() {
-    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, deckColor: "#1e2736", edgeColor: "#f59e0b" });
+    this.addBox({ x: 0, y: 1.2, z: 12, w: 14, h: 2.4, d: 12, pbr: "concrete", tint: 0xe2e8f0, edgeColor: 0xf59e0b });
     this.addArch(0, 2.4, 7.5, 14, "LOGS & AVALANCHE", "#d97706");
     this.addStandardSpawns(11.5, 2.4);
     this.checkpoints.push({ x: 0, y: 2.5, z: 11.5 });
 
     const logSpecs = [
-      { z: -4, len: 14, r: 2.2, spin: 2.1, col: 0x334155 },
-      { z: -20, len: 14, r: 2.2, spin: -2.5, col: 0x7f1d1d },
-      { z: -36, len: 14, r: 2.2, spin: 2.8, col: 0x1e3a5f },
+      { z: -4, len: 14, r: 2.2, spin: 2.1, pbr: "wood", tint: 0xd8c3a5 },
+      { z: -20, len: 14, r: 2.2, spin: -2.5, pbr: "metal", tint: 0xd0d8e2 },
+      { z: -36, len: 14, r: 2.2, spin: 2.8, pbr: "wood", tint: 0xc2a886 },
     ];
     for (const ls of logSpecs) {
       const lg = new THREE.Group();
       lg.position.set(0, 0.7, ls.z);
       const cyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(ls.r, ls.r, ls.len, 22),
-        new THREE.MeshStandardMaterial({ color: ls.col, roughness: 0.62, metalness: 0.22 })
+        new THREE.CylinderGeometry(ls.r, ls.r, ls.len, 24),
+        makePBRMaterial(ls.pbr, { repeatX: 3, repeatY: 2, color: ls.tint, roughness: 0.65 })
       );
       cyl.rotation.x = Math.PI / 2;
       cyl.receiveShadow = true;
       cyl.castShadow = true;
-      // Steel grip tread bars
       for (let k = 0; k < 6; k++) {
         const ang = (k * Math.PI) / 3;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, ls.len + 0.08), CHROME_MAT);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, ls.len + 0.08), this.chromeMat);
         bar.position.set(Math.cos(ang) * ls.r, Math.sin(ang) * ls.r, 0);
         lg.add(bar);
       }
@@ -953,21 +793,20 @@ class CourseBuilder {
       this.logs.push({ x: 0, y: 0.7, z: ls.z, radius: ls.r, length: ls.len, spinSpeed: ls.spin, mesh: lg });
     }
 
-    this.addBox({ x: 0, y: 1.4, z: -48, w: 14, h: 2.8, d: 9, deckColor: "#1b2433", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.4, z: -48, w: 14, h: 2.8, d: 9, pbr: "concrete", tint: 0xdbe2ea, edgeColor: 0x10b981, isCheckpoint: true });
 
-    this.addBox({ x: 0, y: 7.3, z: -81, w: 13.5, h: 2.0, d: 56, slopeZ: 11.0, deckColor: "#1f2733", edgeColor: "#f59e0b" });
+    this.addBox({ x: 0, y: 7.3, z: -81, w: 13.5, h: 2.0, d: 56, slopeZ: 11.0, pbr: "asphalt", tint: 0xd8dde3 });
     for (const sx of [-7.0, 7.0]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 56), STEEL_MAT);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 56), this.steelMat);
       r.position.set(sx, 8.8, -81);
       r.rotation.x = Math.atan2(11.0, 56);
       this.group.add(r);
     }
 
     const lanes = [-4.6, -1.6, 1.6, 4.6];
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.86, metalness: 0.12 });
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.55, metalness: 0.2 });
+    const rockMat = makePBRMaterial("rock", { repeatX: 2, repeatY: 2, color: 0xe2e8f0, roughness: 0.88, normalScale: 1.2 });
     for (let i = 0; i < 7; i++) {
-      const bMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), i % 2 === 0 ? rockMat : coreMat);
+      const bMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 2), rockMat);
       bMesh.castShadow = true;
       this.group.add(bMesh);
       this.boulders.push({
@@ -981,23 +820,22 @@ class CourseBuilder {
     this.addFinishPlatform(0, 13.8, -115, 14, 12);
   }
 
-  // 6. GLASS BRIDGE OF DOOM (ARCHITECTURAL SUSPENSION STEEL + TEMPERED GLASS)
+  // 6. GLASS BRIDGE OF DOOM
   _buildGlassBridge() {
     const deckY = 5.4;
-    this.addBox({ x: 0, y: deckY - 1.2, z: 12, w: 14, h: 2.4, d: 12, deckColor: "#18202c", edgeColor: "#0ea5e9" });
+    this.addBox({ x: 0, y: deckY - 1.2, z: 12, w: 14, h: 2.4, d: 12, pbr: "concrete", tint: 0xe2e8f0, edgeColor: 0x0284c7 });
     this.addArch(0, deckY, 7.5, 14, "GLASS BRIDGE", "#0284c7");
     this.addStandardSpawns(11.5, deckY);
     this.checkpoints.push({ x: 0, y: deckY + 0.1, z: 11.5 });
 
-    // Dark steel suspension I-beams + tall side stanchions
     for (const rx of [-4.4, -0.25, 0.25, 4.4]) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 54), STEEL_MAT);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 54), this.steelMat);
       beam.position.set(rx, deckY - 0.25, -23);
       this.group.add(beam);
     }
     for (let pz = 4; pz >= -48; pz -= 13) {
       for (const sx of [-4.4, 4.4]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, deckY + 2, 8), STEEL_MAT);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, deckY + 2, 10), this.steelMat);
         leg.position.set(sx, deckY * 0.5 - 1, pz);
         this.group.add(leg);
       }
@@ -1011,14 +849,15 @@ class CourseBuilder {
         const x = side === 0 ? -2.35 : 2.35;
         const safe = side === 0 ? leftSafe : !leftSafe;
         const mat = new THREE.MeshStandardMaterial({
-          color: 0x94d2e8,
+          color: 0xdbf4ff,
           transparent: true,
-          opacity: 0.48,
-          roughness: 0.08,
-          metalness: 0.25,
+          opacity: 0.38,
+          roughness: 0.05,
+          metalness: 0.18,
+          envMapIntensity: 1.5,
         });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 4.2), mat);
-        mesh.position.set(x, deckY - 0.11, z);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.2, 4.2), mat);
+        mesh.position.set(x, deckY - 0.1, z);
         this.group.add(mesh);
 
         this.glassTiles.push({
@@ -1031,11 +870,11 @@ class CourseBuilder {
     this.addFinishPlatform(0, deckY, -56, 14, 12);
   }
 
-  // 7. HEX-DROP ARENA (TACTICAL COMPOSITE HEX DECKS)
+  // 7. HEX-DROP ARENA
   _buildHexDrop() {
     const layers = [
-      { y: 8.6, color: 0x2d3a4b, radiusRings: 3 },
-      { y: 3.4, color: 0x3b2c3f, radiusRings: 3 },
+      { y: 8.6, color: 0xb8c4d0, radiusRings: 3 },
+      { y: 3.4, color: 0x8ea0b5, radiusRings: 3 },
     ];
     const hexR = 2.15;
     const dx = hexR * 1.82;
@@ -1052,11 +891,7 @@ class CourseBuilder {
           if (Math.abs(q + r) > R) continue;
           const x = (q + r * 0.5) * dx;
           const z = -18 + r * dz;
-          const mat = new THREE.MeshStandardMaterial({
-            color: lay.color,
-            roughness: 0.52,
-            metalness: 0.35,
-          });
+          const mat = makePBRMaterial("metal", { repeatX: 1, repeatY: 1, color: lay.color, roughness: 0.4, metalness: 0.55 });
           const mesh = new THREE.Mesh(hexGeo, mat);
           mesh.position.set(x, lay.y - 0.24, z);
           mesh.receiveShadow = true;
@@ -1083,9 +918,9 @@ class CourseBuilder {
     this.finishZ = -18;
   }
 
-  // 8. THE WIPEOUT ZONE FINALE (PRIME-TIME TWILIGHT MEGA COURSE)
+  // 8. THE WIPEOUT ZONE FINALE (SUNSET HDRI MEGA COURSE)
   _buildWipeoutZone() {
-    this.addBox({ x: 0, y: 2.2, z: 14, w: 14, h: 2.4, d: 12, deckColor: "#141c2b", edgeColor: "#dc2626" });
+    this.addBox({ x: 0, y: 2.2, z: 14, w: 14, h: 2.4, d: 12, pbr: "concrete", tint: 0xd0d8e0, edgeColor: 0xdc2626 });
     this.addArch(0, 3.4, 9.5, 14, "THE WIPEOUT ZONE", "#dc2626");
     this.addStandardSpawns(13.5, 3.4);
     this.checkpoints.push({ x: 0, y: 3.5, z: 13.5 });
@@ -1094,11 +929,11 @@ class CourseBuilder {
     this.addBigRedBall(1.2, 2.6, -7.3, 2.25);
     this.addBigRedBall(-0.8, 2.5, -14.1, 2.25);
 
-    this.addBox({ x: 0, y: 1.5, z: -24, w: 11, h: 3.0, d: 9, deckColor: "#182132", edgeColor: "#10b981", isCheckpoint: true });
-    this.addBox({ x: 0.4, y: 1.5, z: -43, w: 4.4, h: 3.0, d: 29, deckColor: "#222b3a", edgeColor: "#f59e0b", slippery: true });
+    this.addBox({ x: 0, y: 1.5, z: -24, w: 11, h: 3.0, d: 9, pbr: "concrete", tint: 0xd0d8e0, edgeColor: 0x10b981, isCheckpoint: true });
+    this.addBox({ x: 0.4, y: 1.5, z: -43, w: 4.4, h: 3.0, d: 29, pbr: "metal", tint: 0xc2ccd8, edgeColor: 0xf59e0b, slippery: true });
     const pWall = new THREE.Mesh(
       new THREE.BoxGeometry(2.4, 7.6, 29),
-      new THREE.MeshStandardMaterial({ map: getConcreteWallTexture("#283140"), roughness: 0.72, metalness: 0.28 })
+      makePBRMaterial("concrete", { repeatX: 5, repeatY: 2, color: 0xb8c2cc, roughness: 0.84 })
     );
     pWall.position.set(-3.0, 4.8, -43);
     this.group.add(pWall);
@@ -1106,13 +941,13 @@ class CourseBuilder {
       this.addPunchGlove(-1.7, 3.9, -32 - i * 5.4, +1, 3.8, 2.45 + (i % 2) * 0.4, i * 0.7);
     }
 
-    this.addBox({ x: 0, y: 1.5, z: -62.5, w: 11, h: 3.0, d: 9, deckColor: "#182132", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.5, z: -62.5, w: 11, h: 3.0, d: 9, pbr: "concrete", tint: 0xd0d8e0, edgeColor: 0x10b981, isCheckpoint: true });
     this.addTurntable(0, 3.0, -76.5, 7.8, 0.95);
     const swGroup = new THREE.Group();
     swGroup.position.set(0, 3.65, -76.5);
     const swBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 16.0, 14),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.3, metalness: 0.2 })
+      new THREE.CylinderGeometry(0.42, 0.42, 16.0, 16),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.25, metalness: 0.2 })
     );
     swBeam.rotation.z = Math.PI / 2;
     swGroup.add(swBeam);
@@ -1122,11 +957,10 @@ class CourseBuilder {
       baseSpeed: -1.35, ramp: 0, highBar: false, phaseOffset: 0, mesh: swGroup, angle: 0,
     });
 
-    this.addBox({ x: 0, y: 1.5, z: -90.5, w: 12, h: 3.0, d: 9, deckColor: "#182132", edgeColor: "#10b981", isCheckpoint: true });
+    this.addBox({ x: 0, y: 1.5, z: -90.5, w: 12, h: 3.0, d: 9, pbr: "concrete", tint: 0xd0d8e0, edgeColor: 0x10b981, isCheckpoint: true });
 
-    // Mount Wipeout Asphalt Incline + Heavy Hydraulic Pushers
-    this.addBox({ x: 0, y: 6.5, z: -113, w: 11.5, h: 2.0, d: 36, slopeZ: 9.0, deckColor: "#1a2230", edgeColor: "#dc2626" });
-    const pusherMat = new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.45, metalness: 0.25 });
+    this.addBox({ x: 0, y: 6.5, z: -113, w: 11.5, h: 2.0, d: 36, slopeZ: 9.0, pbr: "asphalt", tint: 0xd8dde3 });
+    const pusherMat = new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.4, metalness: 0.25 });
     for (let i = 0; i < 4; i++) {
       const pz = -100 - i * 8.2;
       const frac = (-95 - pz) / 36;
@@ -1257,7 +1091,7 @@ class CourseBuilder {
     t.revealed = true;
     if (t.safe) {
       t.mesh.material.color.setHex(0x10b981);
-      t.mesh.material.opacity = 0.72;
+      t.mesh.material.opacity = 0.68;
       return "safe";
     } else {
       t.broken = true;
@@ -1291,15 +1125,15 @@ export function createCourse(roundId, seed) {
 export function createPodiumStage() {
   const g = new THREE.Group();
   const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(11.5, 12.2, 2.2, 32),
-    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.4 })
+    new THREE.CylinderGeometry(11.5, 12.2, 2.2, 36),
+    makePBRMaterial("concrete", { repeatX: 4, repeatY: 4, color: 0xdbe2ea, roughness: 0.72 })
   );
   base.position.set(0, 1.1, 0);
   base.receiveShadow = true;
   g.add(base);
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(10.8, 11.4, 32),
+    new THREE.RingGeometry(10.8, 11.4, 36),
     new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
@@ -1315,7 +1149,7 @@ export function createPodiumStage() {
   for (const s of specs) {
     const ped = new THREE.Mesh(
       new THREE.BoxGeometry(3.0, s.h, 3.0),
-      new THREE.MeshStandardMaterial({ color: s.col, roughness: 0.28, metalness: 0.72 })
+      new THREE.MeshStandardMaterial({ color: s.col, roughness: 0.22, metalness: 0.82 })
     );
     ped.position.set(s.x, 2.2 + s.h * 0.5, 0);
     ped.castShadow = true;
@@ -1324,9 +1158,10 @@ export function createPodiumStage() {
     spots.push({ x: s.x, y: 2.2 + s.h + 0.05, z: 0 });
   }
 
-  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 0.6), STEEL_MAT);
+  const steelMat = makePBRMaterial("metal", { color: 0x9aa5b4, roughness: 0.36, metalness: 0.75 });
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 0.6), steelMat);
   pL.position.set(-8.2, 7.0, -4.5);
-  const pR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 0.6), STEEL_MAT);
+  const pR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 0.6), steelMat);
   pR.position.set(8.2, 7.0, -4.5);
   const top = new THREE.Mesh(
     new THREE.BoxGeometry(18, 2.4, 0.9),

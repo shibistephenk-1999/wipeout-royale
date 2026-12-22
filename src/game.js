@@ -1,6 +1,7 @@
 // Wipeout Royale 3D — Core 3D Game Engine, Physics, Smart AI Bots & Multiplayer Sync
 import * as THREE from "./vendor/three.module.js";
 import { audio } from "./audio.js";
+import { ASSETS, preloadRealAssets } from "./assets.js";
 import { WipeoutArena } from "./arena.js";
 import { ContestantMesh } from "./contestant.js";
 import { createCourse, createPodiumStage, ROUND_META } from "./courses.js";
@@ -19,12 +20,12 @@ const QUICK4_ROUNDS = ["qualifier", "sweeper", "punchwall", "wipeoutzone"];
 const ROUND_POINTS = [100, 80, 65, 55, 45, 35, 25, 15, 10, 5];
 
 const BOT_PROFILES = [
-  { name: "MARCUS-PRO", color: "#ff2b5e", country: "USA", skinTone: "#704226", hairStyle: 0 },
-  { name: "KENJI-RUN", color: "#00d4ff", country: "JPN", skinTone: "#f1c7a5", hairStyle: 1 },
-  { name: "CLAIRE-GBR", color: "#ffe600", country: "GBR", skinTone: "#dfaa82", hairStyle: 2 },
-  { name: "SOFIA-BRA", color: "#a855f7", country: "BRA", skinTone: "#c6895b", hairStyle: 2 },
-  { name: "ARJUN-IND", color: "#00e676", country: "IND", skinTone: "#a3673d", hairStyle: 1 },
-  { name: "LIAM-AUS", color: "#ff6d00", country: "AUS", skinTone: "#f1c7a5", hairStyle: 0 },
+  { name: "MARCUS-PRO", color: "#ff2b5e", country: "USA", gender: "male" },
+  { name: "KENJI-RUN", color: "#00d4ff", country: "JPN", gender: "male" },
+  { name: "CLAIRE-GBR", color: "#ffe600", country: "GBR", gender: "female" },
+  { name: "SOFIA-BRA", color: "#a855f7", country: "BRA", gender: "female" },
+  { name: "ARJUN-IND", color: "#00e676", country: "IND", gender: "male" },
+  { name: "ELENA-AUS", color: "#ff6d00", country: "AUS", gender: "female" },
 ];
 
 const WIPEOUT_QUIPS = [
@@ -98,8 +99,7 @@ class ContestantActor {
       color: this.color,
       country: this.country,
       bib: this.bib,
-      skinTone: info.skinTone || null,
-      hairStyle: info.hairStyle !== undefined ? info.hairStyle : null,
+      gender: info.gender || null,
       isLocal: this.isLocal,
     });
   }
@@ -170,8 +170,7 @@ class WipeoutRoyaleGame {
     this.serverOffsetMs = 0;
     this.selectedMode = "grand8";
     this.selectedColor = "#ff2b5e";
-    this.selectedSkin = "#c6895b";
-    this.selectedHair = 0;
+    this.selectedGender = "male";
     this.botsCount = 5;
 
     this.phase = "menu"; // menu | lobby | countdown | playing | results | podium
@@ -206,10 +205,33 @@ class WipeoutRoyaleGame {
 
     this._bindUI();
     this._bindInputs();
-    this._loadPreviewCourse();
+    this._bootRealAssets();
 
     window.addEventListener("resize", () => this._onResize());
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  async _bootRealAssets() {
+    const soloBtn = document.getElementById("btn-play-solo");
+    const createBtn = document.getElementById("btn-create-room");
+    if (soloBtn) {
+      soloBtn.disabled = true;
+      soloBtn.textContent = "LOADING PHOTOREALISTIC ASSETS...";
+    }
+    if (createBtn) createBtn.disabled = true;
+
+    await preloadRealAssets(this.renderer, (msg) => {
+      if (soloBtn && msg !== "Ready") soloBtn.textContent = msg.toUpperCase();
+    });
+
+    this.arena.buildPhotorealEnvironment();
+    this._loadPreviewCourse();
+
+    if (soloBtn) {
+      soloBtn.disabled = false;
+      soloBtn.textContent = "START SOLO SHOWDOWN";
+    }
+    if (createBtn) createBtn.disabled = false;
   }
 
   _onResize() {
@@ -257,21 +279,12 @@ class WipeoutRoyaleGame {
       });
     });
 
-    // Skin tone swatches
-    document.querySelectorAll("#skin-swatches .swatch").forEach((btn) => {
+    // Athlete model selector (Real Microsoft Rocketbox Male / Female!)
+    document.querySelectorAll("#gender-selector .hair-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#skin-swatches .swatch").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll("#gender-selector .hair-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        this.selectedSkin = btn.dataset.skin;
-      });
-    });
-
-    // Hairstyle selector
-    document.querySelectorAll("#hair-selector .hair-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#hair-selector .hair-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        this.selectedHair = parseInt(btn.dataset.hair, 10);
+        this.selectedGender = btn.dataset.gender;
       });
     });
 
@@ -445,7 +458,7 @@ class WipeoutRoyaleGame {
   _getProfile() {
     const name = (document.getElementById("inp-name").value || "CHAMP").toUpperCase().trim().slice(0, 14) || "CHAMP";
     const country = (document.getElementById("inp-country").value || "IND").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3) || "IND";
-    return { name, country, color: this.selectedColor, skinTone: this.selectedSkin, hairStyle: this.selectedHair };
+    return { name, country, color: this.selectedColor, gender: this.selectedGender };
   }
 
   startSoloShow() {
@@ -1746,6 +1759,31 @@ class WipeoutRoyaleGame {
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           a.ry += diff * k;
+        }
+      }
+
+      // 2b. Soft physical shoulder-to-shoulder separation so athletes never clip inside each other!
+      const actorArr = [...this.actors.values()];
+      for (let i = 0; i < actorArr.length; i++) {
+        const a1 = actorArr[i];
+        if (a1.eliminated || a1.splashTimer > 0) continue;
+        for (let j = i + 1; j < actorArr.length; j++) {
+          const a2 = actorArr[j];
+          if (a2.eliminated || a2.splashTimer > 0) continue;
+          if (Math.abs(a1.y - a2.y) > 1.5) continue;
+          const dx = a2.x - a1.x;
+          const dz = a2.z - a1.z;
+          const d = Math.hypot(dx, dz);
+          const minDist = 0.82;
+          if (d > 0.001 && d < minDist) {
+            const push = (minDist - d) * 0.5;
+            const nx = dx / d;
+            const nz = dz / d;
+            a1.x -= nx * push;
+            a1.z -= nz * push;
+            a2.x += nx * push;
+            a2.z += nz * push;
+          }
         }
       }
 
