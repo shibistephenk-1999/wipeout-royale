@@ -58,12 +58,12 @@ MAX_HUMANS = 6
 MAX_BOTS = 6
 
 BOT_PROFILES = [
-    {"name": "CAPTAIN-SPLASH", "color": "#ff3b5c", "country": "USA"},
-    {"name": "BOUNCE-BOT", "color": "#00d4ff", "country": "JPN"},
-    {"name": "TUMBLE-TIM", "color": "#ffb800", "country": "GBR"},
-    {"name": "FLOP-QUEEN", "color": "#c84bff", "country": "BRA"},
-    {"name": "FOAM-NINJA", "color": "#00e676", "country": "IND"},
-    {"name": "WIPEOUT-WALLY", "color": "#ff6d00", "country": "AUS"},
+    {"name": "MARCUS-PRO", "color": "#ff2b5e", "country": "USA", "skinTone": "#704226", "hairStyle": 0},
+    {"name": "KENJI-RUN", "color": "#00d4ff", "country": "JPN", "skinTone": "#f1c7a5", "hairStyle": 1},
+    {"name": "CLAIRE-GBR", "color": "#ffe600", "country": "GBR", "skinTone": "#dfaa82", "hairStyle": 2},
+    {"name": "SOFIA-BRA", "color": "#a855f7", "country": "BRA", "skinTone": "#c6895b", "hairStyle": 2},
+    {"name": "ARJUN-IND", "color": "#00e676", "country": "IND", "skinTone": "#a3673d", "hairStyle": 1},
+    {"name": "LIAM-AUS", "color": "#ff6d00", "country": "AUS", "skinTone": "#f1c7a5", "hairStyle": 0},
 ]
 
 MIME_OVERRIDES = {
@@ -152,13 +152,15 @@ class WSClient:
 
 
 class PlayerSlot:
-    def __init__(self, pid: str, name: str, color: str, country: str, is_bot: bool = False, bib: int = 1):
+    def __init__(self, pid: str, name: str, color: str, country: str, is_bot: bool = False, bib: int = 1, skin_tone: str = "#c6895b", hair_style: int = 0):
         self.id = pid
         self.name = name
         self.color = color
         self.country = country
         self.is_bot = is_bot
         self.bib = bib
+        self.skin_tone = skin_tone
+        self.hair_style = hair_style
         self.total_points = 0
         self.total_wipeouts = 0
         self.round_wins = 0
@@ -188,6 +190,8 @@ class PlayerSlot:
             "country": self.country,
             "isBot": self.is_bot,
             "bib": self.bib,
+            "skinTone": self.skin_tone,
+            "hairStyle": self.hair_style,
             "totalPoints": self.total_points,
             "totalWipeouts": self.total_wipeouts,
             "roundWins": self.round_wins,
@@ -202,7 +206,7 @@ class PlayerSlot:
 
 
 class GameRoom:
-    def __init__(self, code: str, host_client: WSClient, host_name: str, color: str, country: str, mode: str, bots: int):
+    def __init__(self, code: str, host_client: WSClient, host_name: str, color: str, country: str, mode: str, bots: int, skin_tone: str = "#c6895b", hair_style: int = 0):
         self.code = code
         self.host_id = host_client.id
         self.clients: Dict[str, WSClient] = {host_client.id: host_client}
@@ -221,7 +225,7 @@ class GameRoom:
         self.created_at = time.time()
 
         self.players[host_client.id] = PlayerSlot(
-            host_client.id, host_name, color, country, is_bot=False, bib=1
+            host_client.id, host_name, color, country, is_bot=False, bib=1, skin_tone=skin_tone, hair_style=hair_style
         )
         host_client.room_code = code
 
@@ -256,6 +260,8 @@ class GameRoom:
                 prof["country"],
                 is_bot=True,
                 bib=human_count + i + 1,
+                skin_tone=prof.get("skinTone", "#c6895b"),
+                hair_style=prof.get("hairStyle", i % 3),
             )
         # Re-number bibs cleanly
         for idx, slot in enumerate(self.players.values(), start=1):
@@ -292,7 +298,7 @@ class GameRoom:
         for cid in dead:
             await self.remove_client(cid)
 
-    async def add_client(self, client: WSClient, name: str, color: str, country: str) -> Tuple[bool, str]:
+    async def add_client(self, client: WSClient, name: str, color: str, country: str, skin_tone: str = "#c6895b", hair_style: int = 0) -> Tuple[bool, str]:
         human_count = sum(1 for p in self.players.values() if not p.is_bot)
         if human_count >= MAX_HUMANS:
             return False, "Room is full (max 6 players)."
@@ -301,7 +307,7 @@ class GameRoom:
         self.clients[client.id] = client
         client.room_code = self.code
         self.players[client.id] = PlayerSlot(
-            client.id, name, color, country, is_bot=False, bib=len(self.players) + 1
+            client.id, name, color, country, is_bot=False, bib=len(self.players) + 1, skin_tone=skin_tone, hair_style=hair_style
         )
         await self.broadcast(self.snapshot())
         return True, "Joined"
@@ -587,10 +593,12 @@ async def handle_ws_message(client: WSClient, raw_text: str) -> None:
             code=code,
             host_client=client,
             host_name=sanitize_name(msg.get("name"), "HOST"),
-            color=sanitize_color(msg.get("color"), "#ff3b5c"),
+            color=sanitize_color(msg.get("color"), "#ff2b5e"),
             country=sanitize_country(msg.get("country"), "IND"),
             mode=str(msg.get("mode", "grand8")),
             bots=int(msg.get("botsCount", 4)),
+            skin_tone=sanitize_color(msg.get("skinTone"), "#c6895b"),
+            hair_style=max(0, min(2, int(msg.get("hairStyle", 0)))),
         )
         ROOMS[code] = room
         await client.send_json({"type": "joined", "playerId": client.id, "code": code})
@@ -610,6 +618,8 @@ async def handle_ws_message(client: WSClient, raw_text: str) -> None:
             sanitize_name(msg.get("name"), "PLAYER"),
             sanitize_color(msg.get("color"), "#00d4ff"),
             sanitize_country(msg.get("country"), "USA"),
+            sanitize_color(msg.get("skinTone"), "#c6895b"),
+            max(0, min(2, int(msg.get("hairStyle", 0)))),
         )
         if not ok:
             await client.send_json({"type": "error", "message": info})

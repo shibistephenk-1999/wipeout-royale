@@ -19,12 +19,12 @@ const QUICK4_ROUNDS = ["qualifier", "sweeper", "punchwall", "wipeoutzone"];
 const ROUND_POINTS = [100, 80, 65, 55, 45, 35, 25, 15, 10, 5];
 
 const BOT_PROFILES = [
-  { name: "CAPTAIN-SPLASH", color: "#ff2b5e", country: "USA" },
-  { name: "BOUNCE-BOT", color: "#00d4ff", country: "JPN" },
-  { name: "TUMBLE-TIM", color: "#ffe600", country: "GBR" },
-  { name: "FLOP-QUEEN", color: "#a855f7", country: "BRA" },
-  { name: "FOAM-NINJA", color: "#00e676", country: "IND" },
-  { name: "WIPEOUT-WALLY", color: "#ff6d00", country: "AUS" },
+  { name: "MARCUS-PRO", color: "#ff2b5e", country: "USA", skinTone: "#704226", hairStyle: 0 },
+  { name: "KENJI-RUN", color: "#00d4ff", country: "JPN", skinTone: "#f1c7a5", hairStyle: 1 },
+  { name: "CLAIRE-GBR", color: "#ffe600", country: "GBR", skinTone: "#dfaa82", hairStyle: 2 },
+  { name: "SOFIA-BRA", color: "#a855f7", country: "BRA", skinTone: "#c6895b", hairStyle: 2 },
+  { name: "ARJUN-IND", color: "#00e676", country: "IND", skinTone: "#a3673d", hairStyle: 1 },
+  { name: "LIAM-AUS", color: "#ff6d00", country: "AUS", skinTone: "#f1c7a5", hairStyle: 0 },
 ];
 
 const WIPEOUT_QUIPS = [
@@ -98,6 +98,8 @@ class ContestantActor {
       color: this.color,
       country: this.country,
       bib: this.bib,
+      skinTone: info.skinTone || null,
+      hairStyle: info.hairStyle !== undefined ? info.hairStyle : null,
       isLocal: this.isLocal,
     });
   }
@@ -165,6 +167,8 @@ class WipeoutRoyaleGame {
     this.serverOffsetMs = 0;
     this.selectedMode = "grand8";
     this.selectedColor = "#ff2b5e";
+    this.selectedSkin = "#c6895b";
+    this.selectedHair = 0;
     this.botsCount = 5;
 
     this.phase = "menu"; // menu | lobby | countdown | playing | results | podium
@@ -247,6 +251,24 @@ class WipeoutRoyaleGame {
         document.querySelectorAll("#color-swatches .swatch").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         this.selectedColor = btn.dataset.color;
+      });
+    });
+
+    // Skin tone swatches
+    document.querySelectorAll("#skin-swatches .swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#skin-swatches .swatch").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        this.selectedSkin = btn.dataset.skin;
+      });
+    });
+
+    // Hairstyle selector
+    document.querySelectorAll("#hair-selector .hair-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#hair-selector .hair-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        this.selectedHair = parseInt(btn.dataset.hair, 10);
       });
     });
 
@@ -420,7 +442,7 @@ class WipeoutRoyaleGame {
   _getProfile() {
     const name = (document.getElementById("inp-name").value || "CHAMP").toUpperCase().trim().slice(0, 14) || "CHAMP";
     const country = (document.getElementById("inp-country").value || "IND").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3) || "IND";
-    return { name, country, color: this.selectedColor };
+    return { name, country, color: this.selectedColor, skinTone: this.selectedSkin, hairStyle: this.selectedHair };
   }
 
   startSoloShow() {
@@ -567,6 +589,8 @@ class WipeoutRoyaleGame {
         name: prof.name,
         color: prof.color,
         country: prof.country,
+        skinTone: prof.skinTone,
+        hairStyle: prof.hairStyle,
         mode: this.selectedMode,
         botsCount: this.botsCount,
       });
@@ -583,6 +607,8 @@ class WipeoutRoyaleGame {
         name: prof.name,
         color: prof.color,
         country: prof.country,
+        skinTone: prof.skinTone,
+        hairStyle: prof.hairStyle,
       });
     });
   }
