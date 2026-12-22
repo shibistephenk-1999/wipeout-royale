@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIPEOUT ROYALE 3D — Ultimate Obstacle Game Show</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- MAIN MENU / TITLE OVERLAY -->
+  <div id="menu-overlay" class="overlay active">
+    <div class="menu-shell">
+      <div class="brand-header">
+        <div class="live-pill"><span class="live-dot"></span> LIVE LAKESIDE BROADCAST</div>
+        <h1 class="game-title">WIPEOUT <span>ROYALE</span> 3D</h1>
+        <p class="game-sub">Big Red Balls • Sweeper Arms • Sucker Punch Wall • Door Dash • Glass Bridge • Hex-Drop • Wipeout Zone</p>
+      </div>
+
+      <div class="menu-grid">
+        <!-- LEFT: Contestant Profile & Mode -->
+        <div class="panel">
+          <h2 class="panel-title">1. YOUR CONTESTANT</h2>
+          <div class="form-row">
+            <label>
+              <span>Name</span>
+              <input id="inp-name" type="text" maxlength="14" value="CHAMP" placeholder="YOUR NAME" />
+            </label>
+            <label class="small-field">
+              <span>Tag</span>
+              <input id="inp-country" type="text" maxlength="3" value="IND" placeholder="IND" />
+            </label>
+          </div>
+          <div class="swatch-row" id="color-swatches">
+            <button class="swatch active" data-color="#ff2b5e" style="background:#ff2b5e"></button>
+            <button class="swatch" data-color="#00d4ff" style="background:#00d4ff"></button>
+            <button class="swatch" data-color="#ffe600" style="background:#ffe600"></button>
+            <button class="swatch" data-color="#00e676" style="background:#00e676"></button>
+            <button class="swatch" data-color="#a855f7" style="background:#a855f7"></button>
+            <button class="swatch" data-color="#ff6d00" style="background:#ff6d00"></button>
+            <button class="swatch" data-color="#ec4899" style="background:#ec4899"></button>
+            <button class="swatch" data-color="#f8fafc" style="background:#f8fafc"></button>
+          </div>
+
+          <h2 class="panel-title" style="margin-top:16px">2. SELECT SHOW FORMAT</h2>
+          <div class="mode-pills" id="mode-selector">
+            <button class="mode-btn active" data-mode="grand8">
+              <strong>GRAND 8-ROUND SHOW</strong>
+              <span>All 8 iconic Wipeout & Takeshi's Castle events!</span>
+            </button>
+            <button class="mode-btn" data-mode="quick4">
+              <strong>QUICK 4-ROUND BLITZ</strong>
+              <span>Big Red Balls → Sweeper → Punch Wall → Wipeout Zone</span>
+            </button>
+          </div>
+
+          <div class="single-label">OR PICK ANY SINGLE EVENT:</div>
+          <div class="single-grid" id="single-selector">
+            <button class="single-btn" data-mode="qualifier">🔴 Big Red Balls</button>
+            <button class="single-btn" data-mode="sweeper">🌀 Sweeper Arms</button>
+            <button class="single-btn" data-mode="punchwall">🥊 Punch Wall</button>
+            <button class="single-btn" data-mode="doordash">🚪 Door Dash</button>
+            <button class="single-btn" data-mode="rollinglogs">💥 Logs & Boulders</button>
+            <button class="single-btn" data-mode="glassbridge">💎 Glass Bridge</button>
+            <button class="single-btn" data-mode="hexdrop">🔶 Hex-Drop Lake</button>
+            <button class="single-btn" data-mode="wipeoutzone">🔥 Wipeout Zone</button>
+          </div>
+        </div>
+
+        <!-- RIGHT: Solo & Friends Multiplayer -->
+        <div class="panel">
+          <h2 class="panel-title">3. PLAY SOLO SHOWDOWN</h2>
+          <div class="slider-row">
+            <span>AI Rivals: <strong id="lbl-bots">5</strong></span>
+            <input id="inp-bots" type="range" min="0" max="6" value="5" />
+          </div>
+          <button id="btn-play-solo" class="cta-btn primary">
+            START SOLO SHOWDOWN
+          </button>
+
+          <div class="divider"><span>OR PLAY WITH FRIENDS ONLINE</span></div>
+
+          <h2 class="panel-title">FRIENDS MULTIPLAYER ROOM</h2>
+          <button id="btn-create-room" class="cta-btn secondary">
+            CREATE PRIVATE ROOM
+          </button>
+          <div class="join-row">
+            <input id="inp-room-code" type="text" maxlength="4" placeholder="ROOM CODE" />
+            <button id="btn-join-room" class="cta-btn accent">JOIN</button>
+          </div>
+          <div id="menu-error" class="error-msg"></div>
+
+          <div class="mini-guide">
+            <div><strong>Controls:</strong> <code>WASD / Arrows</code> Run • <code>SPACE</code> Jump • <code>SHIFT / E</code> Belly-Flop Dive</div>
+            <div><strong>Pro Tip:</strong> Dive under Yellow High Sweepers, aim for the white target ring on Big Red Balls, and watch the flashing yellow lamps on Sucker Punch Wall!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MULTIPLAYER LOBBY OVERLAY -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <div class="lobby-top">
+        <div>
+          <div class="live-pill">PRIVATE ROOM LOBBY</div>
+          <h2 class="lobby-heading">SHARE CODE WITH FRIENDS</h2>
+        </div>
+        <div class="room-code-box">
+          <span>ROOM KEY</span>
+          <strong id="lobby-code">----</strong>
+        </div>
+      </div>
+
+      <div class="lobby-body">
+        <div class="lobby-col">
+          <h3>CONTESTANTS (<span id="lobby-count">1</span>/6 Humans)</h3>
+          <ul id="lobby-players" class="player-list"></ul>
+        </div>
+        <div class="lobby-col">
+          <h3>SHOW SETTINGS</h3>
+          <div class="lobby-setting">
+            <label>Format</label>
+            <select id="lobby-mode">
+              <option value="grand8">Grand 8-Round Show</option>
+              <option value="quick4">Quick 4-Round Blitz</option>
+              <option value="qualifier">1. Big Red Balls</option>
+              <option value="sweeper">2. Sweeper Arms</option>
+              <option value="punchwall">3. Sucker Punch Wall</option>
+              <option value="doordash">4. Takeshi's Door Dash</option>
+              <option value="rollinglogs">5. Logs & Avalanche</option>
+              <option value="glassbridge">6. Glass Bridge</option>
+              <option value="hexdrop">7. Hex-Drop Lake</option>
+              <option value="wipeoutzone">8. Wipeout Zone Finale</option>
+            </select>
+          </div>
+          <div class="lobby-setting">
+            <label>AI Bots: <strong id="lobby-bots-val">4</strong></label>
+            <input id="lobby-bots" type="range" min="0" max="6" value="4" />
+          </div>
+          <div id="lobby-wait-note" class="wait-note">Waiting for Host to start the broadcast...</div>
+          <div class="lobby-actions">
+            <button id="btn-lobby-start" class="cta-btn primary">LAUNCH WIPEOUT SHOW!</button>
+            <button id="btn-lobby-leave" class="cta-btn ghost">LEAVE ROOM</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE IN-GAME BROADCAST HUD -->
+  <div id="game-hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-card hud-round">
+        <div class="hud-kicker"><span id="hud-round-num">ROUND 1/8</span> • <span id="hud-round-badge">RACE</span></div>
+        <div id="hud-round-title" class="hud-title">QUALIFIER: BIG RED BALLS</div>
+        <div class="hud-stats-line">
+          <span>⏱ <strong id="hud-timer">00.0s</strong></span>
+          <span>💦 Wipeouts: <strong id="hud-wipeouts">0</strong></span>
+          <span>🏆 Pts: <strong id="hud-points">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Progress Bar / Alive Counter -->
+      <div class="hud-card hud-progress-box">
+        <div id="hud-progress-label" class="progress-label">COURSE PROGRESS TO FINISH BUZZER</div>
+        <div id="hud-track-bar" class="track-bar">
+          <div class="track-line"></div>
+          <div class="track-buzzer">🔴</div>
+          <div id="hud-track-dots" class="track-dots"></div>
+        </div>
+        <div id="hud-tip-line" class="hud-tip">Bounce across the center of each Big Red Ball!</div>
+      </div>
+
+      <!-- Live Standings & Quick Buttons -->
+      <div class="hud-right-stack">
+        <div class="hud-actions">
+          <button id="btn-cam" class="hud-mini-btn" title="Switch Camera [C]">🎥 CHASE</button>
+          <button id="btn-mute" class="hud-mini-btn" title="Toggle Sound">🔊 SFX</button>
+          <button id="btn-quit" class="hud-mini-btn danger" title="Exit to Menu">✕ MENU</button>
+        </div>
+        <div class="hud-card hud-mini-board">
+          <div class="board-hdr">LIVE RANKING</div>
+          <div id="hud-rank-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Wipeout Splash Feed -->
+    <div id="wipeout-feed" class="wipeout-feed"></div>
+
+    <!-- Center Countdown / Dramatic Commentary Banner -->
+    <div id="center-banner" class="center-banner hidden">
+      <div id="banner-main" class="banner-main">3</div>
+      <div id="banner-sub" class="banner-sub">GET READY!</div>
+    </div>
+
+    <!-- Bottom Always-Visible Controls Bar -->
+    <div id="hud-controls-bar" class="controls-bar">
+      <span><kbd>W A S D</kbd> / <kbd>ARROWS</kbd> Run</span>
+      <span><kbd>SPACE</kbd> Jump</span>
+      <span><kbd>SHIFT</kbd> / <kbd>E</kbd> Belly-Flop Dive</span>
+      <span><kbd>C</kbd> Camera</span>
+      <span><kbd>R</kbd> Checkpoint Respawn</span>
+      <span id="spectate-hint" class="hidden"><kbd>TAB</kbd> Next Contestant</span>
+    </div>
+  </div>
+
+  <!-- ROUND RESULTS OVERLAY -->
+  <div id="results-overlay" class="overlay">
+    <div class="results-card">
+      <div class="live-pill" id="res-kicker">ROUND 1 COMPLETE!</div>
+      <h2 id="res-title" class="res-title">QUALIFIER: BIG RED BALLS</h2>
+      <div class="res-columns">
+        <div class="res-col">
+          <h3>ROUND FINISH ORDER</h3>
+          <table class="res-table">
+            <thead>
+              <tr><th>#</th><th>Contestant</th><th>Result</th><th>Wipeouts</th><th>+Pts</th></tr>
+            </thead>
+            <tbody id="res-round-body"></tbody>
+          </table>
+        </div>
+        <div class="res-col">
+          <h3>OVERALL CHAMPIONSHIP</h3>
+          <table class="res-table">
+            <thead>
+              <tr><th>#</th><th>Contestant</th><th>Wins</th><th>Total Pts</th></tr>
+            </thead>
+            <tbody id="res-total-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="res-footer">
+        <div id="res-next-info" class="res-next-info">Next round starting shortly...</div>
+        <button id="btn-next-round" class="cta-btn primary">NEXT ROUND →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY PODIUM OVERLAY -->
+  <div id="podium-overlay" class="podium-ui hidden">
+    <div class="podium-top-banner">
+      <div class="live-pill">GRAND CHAMPIONSHIP FINALE</div>
+      <h1 id="podium-winner-title">🏆 CHAMPION CROWNED!</h1>
+    </div>
+    <div class="podium-bottom-bar">
+      <div id="podium-standings" class="podium-standings"></div>
+      <div class="podium-btns">
+        <button id="btn-podium-again" class="cta-btn primary">PLAY AGAIN</button>
+        <button id="btn-podium-menu" class="cta-btn ghost">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
