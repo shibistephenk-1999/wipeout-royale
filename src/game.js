@@ -28,11 +28,11 @@ const BOT_PROFILES = [
 ];
 
 const WIPEOUT_QUIPS = [
-  "SPLASHED INTO THE LAKE!",
-  "BIG SPLASH! 10/10 BELLY-FLOP!",
-  "GRAVITY WINS AGAIN!",
-  "GONE SWIMMING!",
-  "WIPEOUT OF THE CENTURY!",
+  "HARD IMPACT — INTO THE WATER!",
+  "DOWN IN THE BASIN!",
+  "LOST FOOTING — WIPEOUT!",
+  "OFF THE COURSE!",
+  "HEAVY SPLASHDOWN!",
 ];
 
 // =========================================================================
@@ -149,6 +149,9 @@ class WipeoutRoyaleGame {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
@@ -1193,7 +1196,7 @@ class WipeoutRoyaleGame {
           a.diveTimer = 0;
           if (a.isLocal) {
             audio.playBoing();
-            this.showBanner("BOING!!", "BIG RED BALL LAUNCH!", 0.9);
+            this.showBanner("CLEAN LAUNCH", "BIG RED BALLS", 0.85);
           }
         } else {
           // Glancing side hit -> hilarious comic bounce!
